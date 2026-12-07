@@ -1,0 +1,383 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.claude={use:async n=>{if(n!=="sample")return null;const f=async(p,o)=>{const t="디지털 리터러시는 이제 기본기다. 검색 결과를 그대로 믿지 않고 출처를 따져 보는 힘 말이다.\n\n학교와 집에서 이걸 가르쳐야 한다. 기술에 너무 기대는 건 걱정이지만, 쓰는 법을 제대로 배우면 얻는 게 더 크다.";let s="";for(const ch of t){s+=ch;o&&o.onText&&o.onText({text:s,delta:ch});await new Promise(r=>setTimeout(r,2))}return{text:t,truncated:false}};f.json=async()=>({overall:90,verdict:"AI 같음",sentences:[{i:0,p:90,why:"공식 서론"}],tips:["구체화"]});return f}};</script><title>AI 문체 검사기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 꼼꼼한 교정 선생님 — 차분하지만 빨간펜은 단호하게
+   IDEA: 빨간펜으로 첨삭한 교정지. 의심 문장에 형광펜, 여백에 손글씨 메모
+   PICTURE: 검사한 글 자체가 첨삭된 원고가 되고, 옆에 점수 게이지
+   COLOUR and TYPE: 흰 종이 + 먹색 글씨 + 빨간펜 #d4342b + 형광 노랑 / IBM Plex Sans KR + Nanum Pen Script 메모
+   LAYOUT: 위에 입력창과 점수판 두 칸, 아래 전체 폭 교정지와 여백 메모, 600px 아래는 한 줄로 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121418);--ink:light-dark(#17191d,#eceef2);--mut:light-dark(#5b6270,#a3a9b5);
+--line:light-dark(#e2e4e9,#2a2e36);--soft:light-dark(#f4f5f7,#1a1d23);--red:light-dark(#d4342b,#ff6b5e);
+--hi1:light-dark(rgba(255,214,0,.38),rgba(255,214,64,.26));--hi2:light-dark(rgba(212,52,43,.16),rgba(255,107,94,.24));
+--ok:light-dark(#2f6f4f,#7fcf9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h1 .pen{font-family:"Nanum Pen Script",cursive;color:var(--red);font-weight:400;font-size:1.1em;margin-left:.15em}
+.lead{color:var(--mut);margin:0;max-width:62ch}
+h2{font-size:20px;margin:0 0 12px;line-height:1.3}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;margin-top:24px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+textarea{width:100%;height:280px;resize:vertical;font:16px/1.7 inherit;font-family:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px}
+textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+button.main:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:default}
+.count{margin-left:auto;color:var(--mut);font-size:14px;white-space:nowrap}
+.score{display:flex;flex-direction:column;align-items:center;text-align:center}
+.dial{position:relative;width:min(100%,300px);aspect-ratio:200/118}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-size:clamp(44px,7vw,60px);font-weight:700;line-height:1;margin-top:-8px}
+.big small{font-size:18px;color:var(--mut);font-weight:600}
+.verdict{font-family:"Nanum Pen Script",cursive;font-size:28px;color:var(--red);line-height:1.2;margin:6px 0 2px}
+.sub{color:var(--mut);font-size:14px;margin:0}
+.cats{width:100%;margin-top:16px;text-align:left}
+.cat{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:5px;transition:width .5s}
+.cat b{text-align:right;font-variant-numeric:tabular-nums}
+.ai{width:100%;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);text-align:left}
+.ai p{margin:6px 0;font-size:14px}
+.sheetwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
+.sheet{border:1px solid var(--line);border-radius:14px;padding:22px 22px 22px 44px;position:relative;white-space:pre-wrap;line-height:2;font-size:17px;background:
+ linear-gradient(90deg,transparent 30px,var(--red) 30px,var(--red) 31px,transparent 31px)}
+.sheet:empty::before{content:"검사 결과가 여기에 첨삭되어 나옵니다.";color:var(--mut)}
+mark{background:none;color:inherit;border-radius:3px;padding:1px 0;cursor:pointer}
+mark.l1{background:var(--hi1)}
+mark.l2{background:var(--hi2);text-decoration:underline wavy var(--red);text-decoration-thickness:1.5px;text-underline-offset:5px}
+mark.sel{outline:2px solid var(--red);outline-offset:1px}
+.note{position:sticky;top:16px;align-self:start}
+.memo{font-family:"Nanum Pen Script",cursive;color:var(--red);font-size:24px;line-height:1.25;margin:0 0 8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--soft)}
+.tag em{font-style:normal;color:var(--red);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin:0 0 12px}
+.legend span::before{content:"";display:inline-block;width:22px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend .a::before{background:var(--hi1)}.legend .b::before{background:var(--hi2);border-bottom:2px solid var(--red)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-left:auto}
+.seg button{border:0;border-radius:0;min-height:36px;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.tip{border-top:2px solid var(--ink);padding-top:10px}
+.tip h3{font-size:16px;margin:0 0 4px}.tip p{margin:0;color:var(--mut);font-size:15px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}
+.opts label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+select{font:16px inherit;font-family:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}
+select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.rwh{font-weight:600;margin:18px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);border:1px solid var(--line)}
+.chip:empty{display:none}.chip .dn{color:var(--ok)}
+.out{white-space:pre-wrap;line-height:1.9;font-size:17px;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--soft)}
+.out:empty::before{content:"‘다듬기’를 누르면 여기에 고친 글이 나와요.";color:var(--mut)}
+.out.wait::after{content:"▍";color:var(--red);animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+@media(max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}}
+.fine{color:var(--mut);font-size:13px;max-width:80ch}
+.hide{display:none!important}
+@media(max-width:900px){.top,.sheetwrap{grid-template-columns:minmax(0,1fr)}.note{position:static}}
+@media(max-width:600px){.sheet{padding:16px 14px 16px 34px;font-size:16px;background:linear-gradient(90deg,transparent 22px,var(--red) 22px,var(--red) 23px,transparent 23px)}.count{margin-left:0;width:100%}}
+@media(prefers-reduced-motion:reduce){.bar i,#needle{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+  <h1>AI 문체 검사기<span class="pen">빨간펜</span></h1>
+  <p class="lead">글을 붙여넣으면 AI가 쓴 티가 나는 표현과 문장 패턴을 찾아 형광펜으로 표시하고, 어떻게 고치면 되는지 알려줍니다.</p>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section class="top">
+    <div class="card">
+      <label for="txt"><h2>검사할 글</h2></label>
+      <textarea id="txt" placeholder="자소서, 과제, 블로그 글을 붙여넣어 주세요. 300자 이상이면 더 정확해요."></textarea>
+      <div class="row">
+        <button class="main" id="run">검사하기</button>
+        <button id="exAi">AI 같은 예시</button>
+        <button id="exHu">사람 글 예시</button>
+        <button id="clr">지우기</button>
+        <span class="count" id="cnt">0자</span>
+      </div>
+    </div>
+    <div class="card score" aria-live="polite">
+      <div class="dial">
+        <svg viewBox="0 0 200 118" aria-hidden="true">
+          <path d="M20 108 A80 80 0 0 1 60.7 38.3" fill="none" stroke="var(--ok)" stroke-width="14" opacity=".55"/>
+          <path d="M63.6 36.7 A80 80 0 0 1 136.4 36.7" fill="none" stroke="#e9b500" stroke-width="14" opacity=".6"/>
+          <path d="M139.3 38.3 A80 80 0 0 1 180 108" fill="none" stroke="var(--red)" stroke-width="14" opacity=".8"/>
+          <g id="needle" style="transform-origin:100px 108px;transition:transform .7s cubic-bezier(.3,1.4,.5,1);transform:rotate(-90deg)">
+            <line x1="100" y1="108" x2="100" y2="40" stroke="var(--ink)" stroke-width="3.5" stroke-linecap="round"/>
+          </g>
+          <circle cx="100" cy="108" r="7" fill="var(--ink)"/>
+        </svg>
+      </div>
+      <div class="big"><span id="sc">–</span><small> / 100</small></div>
+      <p class="verdict" id="vd">글을 넣고 검사해 보세요</p>
+      <p class="sub" id="meta">AI 문체 지수 · 높을수록 AI가 쓴 글 같아요</p>
+      <div class="cats" id="cats"></div>
+      <button id="goRw" style="width:100%;margin-top:14px">AI 티 지우기 ↓</button>
+      <div class="ai hide" id="aiBox">
+        <button id="aiRun" style="width:100%">Claude로 정밀 판정 받기</button>
+        <div id="aiOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="margin-top:36px">
+    <div class="row" style="margin:0 0 10px">
+      <h2 style="margin:0">첨삭 결과</h2>
+      <div class="seg hide" id="seg">
+        <button id="vRule" aria-pressed="true">규칙 검사</button>
+        <button id="vAi" aria-pressed="false">Claude 판정</button>
+      </div>
+    </div>
+    <p class="legend"><span class="a">조금 의심</span><span class="b">많이 의심</span>문장을 누르면 이유가 나와요</p>
+    <div class="sheetwrap">
+      <div class="sheet" id="sheet"></div>
+      <aside class="card note" id="note">
+        <p class="memo">여백 메모</p>
+        <p class="sub" id="noteBody">표시된 문장을 누르면 왜 AI 같은지 여기에 적어 드릴게요.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section style="margin-top:40px" id="rw">
+    <h2>사람 글처럼 다듬기</h2>
+    <p class="sub" style="margin:-6px 0 14px">표시된 표현을 자연스러운 우리말로 고쳐 씁니다. 내용과 사실은 그대로 두고, 없는 경험이나 숫자는 지어내지 않아요.</p>
+    <div class="card">
+      <div class="opts">
+        <label>용도<select id="oUse"><option>일반 글</option><option>자기소개서</option><option>블로그</option><option>과제·리포트</option><option>메일·업무 글</option></select></label>
+        <label>말투<select id="oTone"><option value="keep">원래 말투 그대로</option><option value="formal">~습니다 (합쇼체)</option><option value="yo">~해요 (해요체)</option><option value="plain">~다 (평서체)</option></select></label>
+        <label>고치는 정도<select id="oLv"><option value="light">가볍게 (표현만)</option><option value="mid" selected>적당히 (표현+리듬)</option><option value="strong">확실히 (구성까지)</option></select></label>
+        <button class="main" id="rwRun">다듬기</button>
+      </div>
+      <div class="rwgrid">
+        <div><p class="rwh">고친 글 <span class="chip" id="rwChip"></span></p><div class="out" id="rwOut"></div></div>
+      </div>
+      <div class="row" id="rwAct" style="display:none">
+        <button id="rwCopy">복사하기</button>
+        <button id="rwUse">이 글로 다시 검사</button>
+        <button id="rwAgain">한 번 더 다듬기</button>
+        <span class="count" id="rwMsg"></span>
+      </div>
+      <p class="sub hide" id="rwNo" style="margin-top:12px">이 기능은 claude.ai에서 이 페이지를 열었을 때 Claude가 고쳐 써 줍니다. 지금 화면에서는 위 첨삭 결과와 아래 고치는 법을 보고 직접 다듬어 주세요.</p>
+    </div>
+  </section>
+
+  <section style="margin-top:40px">
+    <h2>AI 티를 지우는 법</h2>
+    <div class="tips" id="tips"></div>
+  </section>
+
+  <p class="fine" style="margin-top:36px">이 점수는 글의 <b>문체</b>가 AI 글과 얼마나 닮았는지를 보여줄 뿐, 누가 썼는지에 대한 증거는 아닙니다. 공문서나 교과서처럼 원래 딱딱한 글은 사람이 써도 점수가 높게 나올 수 있고, 다듬어진 AI 글은 낮게 나올 수 있어요. 글은 이 브라우저 안에서만 검사되며, ‘Claude로 정밀 판정’이나 ‘다듬기’를 누를 때만 Claude에게 보내집니다. 다듬은 글은 꼭 원문과 비교해서 뜻이 바뀌지 않았는지 확인해 주세요.</p>
+</div></main>
+
+<script>
+{
+const CATS={tr:"번역투",adj:"상투 수식어",end:"기계적 마무리",frame:"서론·결론 공식",cli:"뻔한 클리셰",str:"구조·리듬"};
+const TIPS={
+ tr:["번역투 줄이기","‘~를 통해’, ‘~에 있어서’, ‘중요한 역할을 한다’는 영어 직역 냄새가 납니다. ‘~로’, ‘~할 때’처럼 짧은 우리말로 바꾸세요."],
+ adj:["뭉뚱그린 형용사 빼기","‘다양한’, ‘효과적인’, ‘혁신적인’ 자리에 실제 숫자, 이름, 장면을 넣으세요. ‘다양한 경험’ 대신 ‘편의점 야간 아르바이트 1년’."],
+ end:["끝맺음 바꾸기","‘~하는 것이 중요합니다’, ‘~할 수 있을 것입니다’가 반복되면 바로 티가 납니다. 단정하거나, 질문하거나, 짧게 끊어 보세요."],
+ frame:["공식 같은 첫머리와 마무리 버리기","‘현대 사회에서’로 시작해 ‘결론적으로’로 끝나는 틀을 깨세요. 첫 문장부터 본론이나 구체적인 장면으로 들어가면 됩니다."],
+ cli:["모범 답안 문구 지우기","‘한 단계 성장’, ‘위기를 기회로’, ‘도움이 되셨다면’은 너무 많이 본 문장입니다. 내가 겪은 일만 쓸 수 있는 표현으로 바꾸세요."],
+ str:["리듬에 변화 주기","문장 길이가 다 비슷하고 ‘또한·더불어·나아가’로 이어지면 기계적으로 보입니다. 아주 짧은 문장을 섞고, 셋씩 나열하는 습관을 줄이세요."]};
+// [정규식, 가중치, 분류, 설명]
+const P=[
+ [/(을|를)\s?통해(서)?/g,2,"tr","~를 통해"],[/에\s?있어(서)?/g,2,"tr","~에 있어서"],[/뿐(만)?\s?아니라/g,2,"tr","~뿐만 아니라"],
+ [/(중요한|핵심적인|큰)\s?역할을/g,3,"tr","~한 역할을 하다"],[/(에|을|를)\s?(기반(으로|하여|한|해)|바탕으로)/g,1,"tr","~을 바탕으로"],
+ [/(와|과)\s?관련(하여|해서|해)/g,1,"tr","~와 관련하여"],[/(함|음)에도\s?불구하고/g,1,"tr","~에도 불구하고"],[/경향이\s?있/g,1,"tr","~하는 경향이 있다"],
+ [/(에|데)\s?기여(하|할|합|했)/g,2,"tr","~에 기여하다"],[/가능하게\s?(하|합|만|해)/g,2,"tr","~을 가능하게 하다"],[/관점에서\s?(볼\s?때|보면|바라보면)/g,2,"tr","~의 관점에서 볼 때"],
+ [/되어지|되어집니다/g,2,"tr","이중 피동 ‘되어지다’"],
+ [/다양한/g,1,"adj","다양한"],[/효율적(인|으로)|효과적(인|으로)/g,1,"adj","효율적·효과적"],[/핵심적인|필수적인|본질적인/g,1,"adj","핵심적·필수적"],
+ [/혁신적인|획기적인/g,1,"adj","혁신적·획기적"],[/지속\s?가능한|지속적인/g,1,"adj","지속적인"],[/심층적인|포괄적인|다각적인|체계적인|전반적인/g,1,"adj","~적인 수식어"],
+ [/원활한|균형\s?잡힌|풍부한|긍정적인\s?(영향|효과|변화)/g,1,"adj","무난한 수식어"],[/시너지|역량을\s?(키우|강화|발휘|함양)/g,1,"adj","역량·시너지"],
+ [/(것이|게)\s?(중요|필요|바람직|필수적)(합니다|하다|하다고)/g,3,"end","~하는 것이 중요합니다"],[/라고\s?할\s?수\s?있(습니다|다)/g,3,"end","~라고 할 수 있습니다"],
+ [/할\s?수\s?있을\s?것(입니다|이다)/g,3,"end","~할 수 있을 것입니다"],[/해야\s?할\s?것(입니다|이다)/g,2,"end","~해야 할 것입니다"],
+ [/계기가\s?되었(습니다|다)/g,3,"end","~하는 계기가 되었습니다"],[/(을|를)\s?(의미|시사)(합니다|한다)/g,2,"end","~을 의미합니다"],
+ [/주목할\s?필요가/g,2,"end","~에 주목할 필요가 있다"],[/이어질\s?수\s?있(습니다|다)/g,2,"end","~로 이어질 수 있습니다"],
+ [/점을\s?(보여줍니다|보여준다)/g,2,"end","~라는 점을 보여줍니다"],[/큰\s?도움이\s?(됩니다|될|된다|되었)/g,2,"end","~에 큰 도움이 됩니다"],
+ [/(을|를)\s?알\s?수\s?있(습니다|다)/g,1,"end","~을 알 수 있습니다"],[/(을|를)\s?극대화/g,2,"end","~을 극대화"],
+ [/현대\s?사회(에서|에)/g,3,"frame","현대 사회에서"],[/오늘날/g,2,"frame","오늘날"],[/급변하는/g,2,"frame","급변하는 ~ 속에서"],
+ [/결론적으로|요약하자면|요약하면|종합해\s?(보면|볼\s?때)|정리하자면/g,3,"frame","결론적으로"],[/따라서\s?우리는/g,2,"frame","따라서 우리는"],
+ [/지속적인\s?(관심과\s?)?노력/g,3,"frame","지속적인 관심과 노력"],[/자세히\s?알아보(겠|도록|려)/g,3,"frame","자세히 알아보겠습니다"],
+ [/살펴보았(습니다|다)/g,2,"frame","지금까지 살펴보았습니다"],[/궁극적으로/g,2,"frame","궁극적으로"],[/단순(한|히)\s?[가-힣\s]{1,14}(을|를)?\s?넘어/g,3,"frame","단순한 ~를 넘어"],
+ [/^(이처럼|이와\s?같이|이러한|이와\s?같은)/g,1,"frame","이러한·이처럼으로 시작"],[/한편으로는/g,2,"frame","한편으로는 ~ 다른 한편으로는"],
+ [/장단점|장점과\s?단점/g,1,"frame","장단점이 공존"],[/상황과\s?맥락에\s?따라/g,2,"frame","상황과 맥락에 따라"],[/균형\s?(있는|잡힌)\s?(접근|시각)/g,3,"frame","균형 있는 접근"],
+ [/신중한\s?(검토|접근|판단)/g,2,"frame","신중한 검토"],[/부작용을\s?최소화/g,2,"frame","부작용을 최소화"],
+ [/가치관을\s?가지고/g,2,"cli","~라는 가치관"],[/소통과\s?협력|협업과\s?소통/g,2,"cli","소통과 협력"],[/위기를\s?기회로/g,3,"cli","위기를 기회로"],
+ [/끊임없(는|이)/g,1,"cli","끊임없는"],[/귀사/g,1,"cli","귀사"],[/원만하게\s?해결/g,2,"cli","원만하게 해결"],[/한\s?단계\s?(더\s?)?성장/g,3,"cli","한 단계 성장"],
+ [/안주하지\s?않/g,2,"cli","안주하지 않고"],[/발전에\s?기여/g,2,"cli","발전에 기여"],[/책임감과\s?성실/g,2,"cli","책임감과 성실함"],
+ [/오늘은\s?[^.]{0,24}(알아보|소개해|살펴보)/g,3,"cli","오늘은 ~에 대해 알아보려고"],[/많은\s?분들이/g,2,"cli","많은 분들이 궁금해하실"],
+ [/궁금해하실\s?텐데/g,3,"cli","궁금해하실 텐데요"],[/함께\s?(알아|살펴|확인해)\s?(보|볼)/g,2,"cli","함께 알아볼까요"],[/도움이\s?되셨다면/g,3,"cli","도움이 되셨다면"],
+ [/꿀팁/g,1,"cli","꿀팁"],[/고찰하고자/g,2,"cli","~에 대해 고찰하고자"],[/심도\s?(있는|깊은)/g,2,"cli","심도 있는 논의"],[/패러다임/g,2,"cli","패러다임"],
+ [/^(또한|더불어|나아가|아울러|게다가|특히|먼저|첫째|둘째|셋째|마지막으로|따라서|물론|하지만)[,\s]/g,1,"str","접속어로 문장 시작"],
+ [/[가-힣]{2,},\s?[가-힣]{2,},?\s?(그리고|및)\s?[가-힣]{2,}/g,2,"str","셋씩 나열하기"],[/(이|가)\s?아니라[,\s]/g,1,"str","A가 아니라 B"],
+ [/\*\*[^*]+\*\*|^#{1,3}\s|[\u{1F300}-\u{1FAFF}✅✨]/gu,2,"str","볼드·이모지 서식"]];
+const HUMAN=/ㅋ|ㅎㅎ|ㅠ|ㅜㅜ|;;|\?\?|근데|솔직히|진짜|완전|좀|걔|얘|아무튼|암튼|그니까|뭐랄까|있잖아/g;
+const $=id=>document.getElementById(id),txt=$("txt");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EX_AI="현대 사회에서 디지털 리터러시는 매우 중요한 역량이라고 할 수 있습니다. 급변하는 기술 환경 속에서 우리는 다양한 정보를 효과적으로 선별하고 활용하는 능력을 갖추어야 합니다. 특히 인공지능의 발전은 교육, 산업, 그리고 일상생활 전반에 걸쳐 혁신적인 변화를 가져오고 있습니다. 이러한 변화는 단순한 기술의 발전을 넘어 우리의 사고방식 자체를 바꾸고 있습니다.\n\n따라서 학교와 가정에서는 체계적인 교육을 통해 학생들이 비판적 사고력을 기를 수 있도록 지원하는 것이 중요합니다. 물론 지나친 기술 의존에 대한 우려도 존재합니다. 하지만 균형 있는 접근을 통해 부작용을 최소화한다면 긍정적인 효과를 극대화할 수 있을 것입니다. 결론적으로 디지털 리터러시는 미래 사회를 살아가는 데 있어 필수적인 역량이며, 이를 위한 지속적인 관심과 노력이 필요합니다.";
+const EX_HU="어제 처음으로 혼자 김치찌개를 끓여봤다. 엄마가 알려준 대로 돼지고기부터 볶았는데, 기름이 너무 튀어서 손등을 두 군데나 데었다. 김치는 냉장고 맨 아래 칸에 있던 거라 꽤 시었다. 그래서 설탕을 반 숟갈 넣었다. 맛은? 솔직히 좀 짰다.\n\n물을 더 붓고 두부를 넣으니 그제야 먹을 만했다. 동생은 두 그릇을 먹고 아무 말도 안 했는데, 걔가 조용하면 맛있다는 뜻이다. 다음엔 멸치 육수를 내볼 생각이다.";
+
+function split(t){const s=[];let st=0;
+ const push=(a,b)=>{while(a<b&&/\s/.test(t[a]))a++;while(b>a&&/\s/.test(t[b-1]))b--;if(b>a)s.push({a,b,text:t.slice(a,b)})};
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(c==="\n"){push(st,i);st=i+1;continue}
+  if(".!?…。".includes(c)){let j=i+1;while(j<t.length&&".!?…\"'”’)」』".includes(t[j]))j++;
+   if(j>=t.length||/\s/.test(t[j])){push(st,j);st=j;i=j-1}}}
+ push(st,t.length);return s}
+
+let last=null,view="rule",ai=null;
+function analyze(t){
+ const S=split(t),cat={tr:0,adj:0,end:0,frame:0,cli:0,str:0};let W=0,conn=0;
+ for(const s of S){s.hits=[];let w=0;
+  for(const [re,wt,c,lab] of P){re.lastIndex=0;const m=s.text.match(re);if(m){const k=m.length;w+=wt*k;cat[c]+=k;s.hits.push({c,lab,k});if(c==="str"&&lab.startsWith("접속"))conn++}}
+  s.w=Math.min(w,8);W+=s.w;s.lv=s.w>=3?2:s.w>=1?1:0}
+ const n=Math.max(S.length,1),L=S.map(s=>s.text.replace(/\s/g,"").length),m=L.reduce((a,b)=>a+b,0)/n;
+ const sd=Math.sqrt(L.reduce((a,b)=>a+(b-m)**2,0)/n),cv=m?sd/m:1;
+ const cl=(x)=>Math.max(0,Math.min(1,x));
+ const d=cl(W/n/3.2),u=S.length>=4?cl((0.62-cv)/0.4):0.25;
+ const formal=S.filter(s=>/(니다|니까)[.!?]*$/.test(s.text)).length/n,eu=S.length>=4?cl((formal-0.6)/0.4):0;
+ const shortS=S.filter((s,i)=>L[i]<=10).length/n,h=(t.match(HUMAN)||[]).length;
+ const damp=W===0?0.6:1;
+ const raw=0.6*d+damp*(0.18*u+0.07*eu+0.08*cl(conn/n*2))-0.15*cl(shortS*4)-0.2*cl(h/4);
+ const score=Math.round(cl(raw/0.78)*100);
+ return {S,cat,score,cv,n:S.length,chars:t.replace(/\s/g,"").length,flag:S.filter(s=>s.lv).length}}
+
+function verdict(sc){return sc>=60?"AI가 쓴 티가 많이 나요":sc>=30?"AI 문체가 조금 섞여 있어요":"사람이 쓴 글 같아요"}
+function needle(sc){$("needle").style.transform=`rotate(${-90+sc*1.8}deg)`}
+
+function render(){
+ const r=last;if(!r)return;
+ $("sc").textContent=r.score;needle(r.score);$("vd").textContent=verdict(r.score);
+ $("meta").textContent=`문장 ${r.n}개 중 ${r.flag}개 표시 · 문장 길이 편차 ${r.cv.toFixed(2)}${r.cv<0.35?" (너무 고름)":""}`;
+ const mx=Math.max(1,...Object.values(r.cat));
+ $("cats").innerHTML=Object.keys(CATS).map(k=>`<div class="cat"><span>${CATS[k]}</span><div class="bar"><i style="width:${r.cat[k]/mx*100}%"></i></div><b>${r.cat[k]}</b></div>`).join("");
+ const top=Object.keys(CATS).filter(k=>r.cat[k]).sort((a,b)=>r.cat[b]-r.cat[a]);
+ const show=(top.length?top:Object.keys(CATS)).slice(0,6);
+ $("tips").innerHTML=show.map(k=>`<div class="tip"><h3>${TIPS[k][0]}${r.cat[k]?` <span style="color:var(--red)">· ${r.cat[k]}곳</span>`:""}</h3><p>${TIPS[k][1]}</p></div>`).join("");
+ sheet()}
+
+function lvOf(i){if(view==="ai"&&ai){const x=ai.map[i];if(!x)return 0;return x.p>=60?2:x.p>=35?1:0}return last.S[i].lv}
+function sheet(){
+ const t=last.t,S=last.S;let h="",pos=0;
+ S.forEach((s,i)=>{h+=esc(t.slice(pos,s.a));const lv=lvOf(i);h+=lv?`<mark class="l${lv}" data-i="${i}" tabindex="0">${esc(s.text)}</mark>`:esc(s.text);pos=s.b});
+ h+=esc(t.slice(pos));$("sheet").innerHTML=h;
+ $("noteBody").textContent="표시된 문장을 누르면 왜 AI 같은지 여기에 적어 드릴게요."}
+
+function pick(i){
+ document.querySelectorAll("mark.sel").forEach(m=>m.classList.remove("sel"));
+ const el=document.querySelector(`mark[data-i="${i}"]`);if(el)el.classList.add("sel");
+ const s=last.S[i],nb=$("noteBody");
+ if(view==="ai"&&ai){const x=ai.map[i];nb.innerHTML=`<span class="tag">Claude 판정 <em>${esc(x?x.p:"?")}</em>/100</span><br>${esc(x?x.why:"이유 없음")}`;return}
+ nb.innerHTML=`<span class="tags">${s.hits.map(x=>`<span class="tag">${esc(x.lab)}${x.k>1?` ×${x.k}`:""} · <em>${CATS[x.c]}</em></span>`).join("")}</span>`+
+  esc(TIPS[s.hits[0].c][1])}
+
+function run(){const t=txt.value;
+ if(!t.trim()){last=null;$("sc").textContent="–";needle(0);$("vd").textContent="글을 넣고 검사해 보세요";$("cats").innerHTML="";$("sheet").innerHTML="";$("tips").innerHTML="";return}
+ last=analyze(t);last.t=t;ai=null;view="rule";$("seg").classList.add("hide");$("aiOut").innerHTML="";setView();render()}
+
+function setView(){$("vRule").setAttribute("aria-pressed",view==="rule");$("vAi").setAttribute("aria-pressed",view==="ai")}
+const cnt=()=>{$("cnt").textContent=`${txt.value.length.toLocaleString()}자 (공백 제외 ${txt.value.replace(/\s/g,"").length.toLocaleString()}자)`};
+txt.addEventListener("input",()=>{cnt();try{localStorage.setItem("aiStyleDraft",txt.value)}catch(e){}});
+$("run").onclick=run;
+$("exAi").onclick=()=>{txt.value=EX_AI;cnt();run()};
+$("exHu").onclick=()=>{txt.value=EX_HU;cnt();run()};
+$("clr").onclick=()=>{txt.value="";cnt();run();txt.focus()};
+$("sheet").addEventListener("click",e=>{const m=e.target.closest("mark");if(m)pick(+m.dataset.i)});
+$("sheet").addEventListener("keydown",e=>{const m=e.target.closest("mark");if(m&&(e.key==="Enter"||e.key===" ")){e.preventDefault();pick(+m.dataset.i)}});
+$("vRule").onclick=()=>{view="rule";setView();sheet()};
+$("vAi").onclick=()=>{view="ai";setView();sheet()};
+
+// Claude 정밀 판정 (보기 환경이 지원할 때만 나타남)
+let sample=null;
+const noSample=()=>{$("rwNo").classList.remove("hide");$("rwRun").disabled=true};
+if(window.claude&&claude.use)claude.use("sample").then(s=>{if(s){sample=s;$("aiBox").classList.remove("hide")}else noSample()}).catch(noSample);
+else noSample();
+$("goRw").onclick=()=>$("rw").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+
+// 사람 글처럼 다듬기
+const TONE={keep:"원문의 종결 어미(말투)를 그대로 유지한다",formal:"모든 문장을 '~습니다' 합쇼체로 쓴다",yo:"모든 문장을 '~해요' 해요체로 쓴다",plain:"모든 문장을 '~다' 평서체로 쓴다"};
+const LV={light:"상투 표현과 번역투만 바꾸고 문장 순서와 구조는 그대로 둔다",mid:"표현을 바꾸고 문장 길이에 변화를 준다(짧은 문장 섞기, 기계적인 접속어 줄이기). 문단 구성은 유지한다",strong:"뻔한 서론·결론 공식을 없애고 핵심부터 시작하도록 구성까지 다시 짠다. 단, 원문의 내용은 빠뜨리지 않는다"};
+const USE={"일반 글":"","자기소개서":"지원서답게 정중함은 유지하되 모범 답안 같은 다짐 문구는 덜어낸다.","블로그":"친근하게 쓰되 '알아볼까요', '도움이 되셨다면' 같은 안내원 말투는 쓰지 않는다.","과제·리포트":"학술적 정확성과 논리는 유지하고 과장된 학술 수식어만 걷어낸다.","메일·업무 글":"간결하고 예의 있게, 용건이 먼저 보이게 쓴다."};
+let rwCtl=null,rwBusy=false;
+async function rewrite(src){
+ if(!sample||rwBusy)return;src=src.trim();const out=$("rwOut"),msg=$("rwMsg"),chip=$("rwChip"),b=$("rwRun");
+ if(!src){out.textContent="";msg.textContent="먼저 위에 글을 넣어 주세요.";$("rwAct").style.display="flex";return}
+ if(src.length>6000){msg.textContent="6,000자까지 다듬을 수 있어요. 나눠서 넣어 주세요.";$("rwAct").style.display="flex";return}
+ const before=analyze(src),hints=[...new Set(before.S.flatMap(s=>s.hits.map(h=>h.lab)))].slice(0,20).join(", ")||"없음";
+ const use=$("oUse").value;
+ const prompt=`아래 한국어 글을 사람이 직접 쓴 것처럼 자연스럽게 고쳐 써라.
+규칙:
+- 용도: ${use}. ${USE[use]||""}
+- 말투: ${TONE[$("oTone").value]}
+- 고치는 정도: ${LV[$("oLv").value]}
+- 원문의 사실, 주장, 고유명사, 숫자는 그대로 둔다. 원문에 없는 경험, 사례, 숫자, 인용을 지어내지 않는다.
+- AI 티가 나는 표현을 피한다: '~하는 것이 중요합니다', '~라고 할 수 있습니다', '~할 수 있을 것입니다', '~를 통해', '~에 있어서', '다양한·효과적인·혁신적인' 같은 뭉뚱그린 수식어, '현대 사회에서·결론적으로·지속적인 관심과 노력' 같은 공식, 무엇이든 셋씩 나열하기, 문장마다 '또한·더불어·나아가'로 잇기.
+- 이 글에서 특히 걸린 표현: ${hints}
+- 문장 길이를 고르게 맞추지 말고 짧은 문장과 긴 문장을 섞는다. 마크다운, 굵은 글씨, 이모지, 제목을 쓰지 않는다. 문단 나눔은 원문을 따른다.
+- 설명이나 머리말 없이 고친 글만 출력한다.
+
+원문:
+"""
+${src}
+"""`;
+ rwBusy=true;b.disabled=true;b.textContent="다듬는 중…";out.textContent="";out.classList.add("wait");chip.textContent="";msg.textContent="";$("rwAct").style.display="none";
+ rwCtl=new AbortController();
+ try{
+  const r=await sample(prompt,{modelTier:"default",cache:false,signal:rwCtl.signal,onText:({text})=>{out.textContent=text}});
+  const t=String(r.text||"").replace(/^\s*("""|```[a-z]*)\s*/,"").replace(/\s*("""|```)\s*$/,"").trim();
+  out.textContent=t;
+  const after=analyze(t).score;
+  chip.innerHTML=`AI 문체 지수 ${before.score} → <span class="dn">${after}</span>`;
+  msg.textContent=r.truncated?"글이 길어 끝부분이 잘렸어요. 나눠서 다듬어 주세요.":after>=30?"아직 걸리는 표현이 남았어요. 한 번 더 다듬어 보세요.":"원문과 비교해서 내용이 맞는지 꼭 확인해 주세요.";
+  $("rwAct").style.display="flex"}
+ catch(e){const c=e&&e.code;
+  if(c==="not_granted"){noSample();out.textContent=""}
+  else{msg.textContent=c==="rate_limited"?"요청이 많아요. 잠시 뒤 다시 눌러 주세요.":"다듬지 못했어요. 다시 시도해 주세요.";$("rwAct").style.display="flex"}}
+ finally{out.classList.remove("wait");rwBusy=false;b.disabled=!sample;b.textContent="다듬기"}}
+$("rwRun").onclick=()=>rewrite(txt.value);
+$("rwAgain").onclick=()=>rewrite($("rwOut").textContent);
+$("rwUse").onclick=()=>{txt.value=$("rwOut").textContent;cnt();try{localStorage.setItem("aiStyleDraft",txt.value)}catch(e){}run();txt.scrollIntoView({block:"center"})};
+$("rwCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("rwOut").textContent);$("rwMsg").textContent="복사했어요."}catch(e){$("rwMsg").textContent="복사가 막혀 있어요. 글을 직접 선택해서 복사해 주세요."}};
+$("aiRun").onclick=async()=>{
+ if(!sample||!last)return;const b=$("aiRun"),out=$("aiOut");
+ const S=last.S.slice(0,80);
+ const prompt=`너는 한국어 글이 ChatGPT 같은 AI로 작성됐는지 문체로 판정하는 검사관이다. 번역투, 상투적 수식어, '~하는 것이 중요합니다' 같은 기계적 마무리, 서론·결론 공식, 고른 문장 길이, 구체적 경험·수치의 부족을 근거로 판단하되, 구어체·구체적 디테일·불규칙한 리듬은 사람 글의 근거로 본다.
+JSON만 출력해라. 형식: {"overall":0~100 정수(AI가 썼을 가능성),"verdict":"한 문장 판정","sentences":[{"i":문장번호,"p":0~100 정수,"why":"25자 이내 이유"}],"tips":["이 글을 사람 글처럼 고치는 구체적 조언"(최대 3개)]}
+모든 문장 번호를 포함해라. 확신이 없으면 50 근처 값을 써라.
+
+${S.map((s,i)=>`[${i}] ${s.text}`).join("\n")}`;
+ b.disabled=true;b.textContent="Claude가 읽는 중…";out.innerHTML="";
+ try{
+  let v;try{v=await sample.json(prompt,{modelTier:"default"})}catch(e){if(e&&e.code)throw e;const r=await sample(prompt,{modelTier:"default"});v=JSON.parse(r.text.replace(/^[^{]*/,"").replace(/[^}]*$/,""))}
+  const map={};(v.sentences||[]).forEach(x=>{if(Number.isInteger(+x.i))map[+x.i]={p:Math.max(0,Math.min(100,Math.round(+x.p||0))),why:String(x.why||"")}});
+  ai={map};view="ai";setView();$("seg").classList.remove("hide");sheet();
+  const ov=Math.max(0,Math.min(100,Math.round(+v.overall||0)));
+  out.innerHTML=`<p><b>Claude 판정 ${ov}/100</b> · ${esc(v.verdict||"")}</p>`+(Array.isArray(v.tips)?v.tips.slice(0,3).map(x=>`<p>✓ ${esc(x)}</p>`).join(""):"");
+  b.textContent="다시 판정 받기"}
+ catch(e){const c=e&&e.code;
+  if(c==="not_granted"){$("aiBox").classList.add("hide");return}
+  out.innerHTML=`<p style="color:var(--red)">${c==="rate_limited"?"요청이 많아요. 잠시 뒤 다시 눌러 주세요.":"판정을 받지 못했어요. 다시 시도해 주세요."}</p>`;b.textContent="Claude로 정밀 판정 받기"}
+ finally{b.disabled=false}};
+
+let draft=null;try{draft=localStorage.getItem("aiStyleDraft")}catch(e){}
+txt.value=draft&&draft.trim()?draft:EX_AI;cnt();run();
+}
+</script>
+</body>
+</html>
+
